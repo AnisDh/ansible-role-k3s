@@ -1,5 +1,10 @@
 ---
 
+- name: Check if k3s is already installed
+  ansible.builtin.stat:
+    path: /etc/rancher/k3s/k3s.yaml
+  register: k3s_installed
+
 - name: Install k3s
   shell: curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION="{{ k3s_version }}" sh -s -
   args:
@@ -8,14 +13,17 @@
   until: "result is not failed"
   retries: 10
   delay: 10
+  when: not k3s_installed.stat.exists
 
 - name: Install apt packages
   apt:
     name:
       - python3-yaml
     update_cache: yes
+  when: not k3s_installed.stat.exists
 
 - name: Install helm
   shell: curl https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
   args:
     creates: /usr/local/bin/helm
+  when: not k3s_installed.stat.exists
